@@ -314,6 +314,16 @@ def _node_errors(builder, env, tlist, slist):
                     except UnicodeDecodeError:
                         msg = "Two environments with different actions were specified for the same target: %s"%t
                     raise UserError(msg)
+            elif t.builder is not builder and not builder.multi:
+                # The same environment is being used, but a different builder
+                # is claiming a target that already has a builder.  If the
+                # actions differ, the later call would silently replace the
+                # earlier builder, so report the conflict.
+                t_contents = t.builder.action.get_contents(tlist, slist, t.env)
+                contents = builder.action.get_contents(tlist, slist, env)
+                if t_contents != contents:
+                    msg = "Two different builders (%s and %s) were specified for the same target: %s" % (t.builder.get_name(env), builder.get_name(env), t)
+                    raise UserError(msg)
             if builder.multi:
                 if t.builder != builder:
                     msg = "Two different builders (%s and %s) were specified for the same target: %s" % (t.builder.get_name(env), builder.get_name(env), t)
